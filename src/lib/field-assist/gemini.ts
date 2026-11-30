@@ -1,11 +1,11 @@
 import { GoogleGenerativeAI } from '@google/generative-ai'
 
-// Field Assist AI helper — Gemini 2.5 Flash for plant / lawn / pest image
+// Field Assist AI helper — Gemini 3.8 Flash for plant / lawn / pest image
 // analysis and text-based quick estimates for mobile landscapers.
 // Isolated from the HD QuickWrench Gemini client (which uses Search grounding)
 // because vision requests don't need — and shouldn't carry — the grounding tool.
 
-const MODEL_ID = 'gemini-2.5-flash'
+const MODEL_ID = 'gemini-3.8-flash'
 const TIMEOUT_MS = 55_000
 
 function getApiKey(): string {

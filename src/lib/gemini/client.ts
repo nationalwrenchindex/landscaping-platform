@@ -1,10 +1,10 @@
 import { GoogleGenerativeAI, type Tool } from '@google/generative-ai'
 
-// Primary diagnostic AI for HD QuickWrench. Gemini 2.5 Flash with Google Search
+// Primary diagnostic AI for HD QuickWrench. Gemini 3.8 Flash with Google Search
 // grounding does the thinking + search; Haiku (see ./formatter) reshapes the raw
 // output into our standard section structure.
 
-const MODEL_ID          = 'gemini-2.5-flash'
+const MODEL_ID          = 'gemini-3.8-flash'
 const GEMINI_TIMEOUT_MS = 55_000
 
 function getClient(): GoogleGenerativeAI {
@@ -13,12 +13,12 @@ function getClient(): GoogleGenerativeAI {
   return new GoogleGenerativeAI(apiKey)
 }
 
-// gemini-2.5 requires the `googleSearch` grounding tool. The SDK's typed Tool
+// gemini-3.8 requires the `googleSearch` grounding tool. The SDK's typed Tool
 // union only knows the older Gemini-1.5 `googleSearchRetrieval`, so we cast —
 // the object is passed through to the request body as-is.
 const GROUNDING_TOOL = { googleSearch: {} } as unknown as Tool
 
-// Returns the gemini-2.5-flash model with Google Search grounding enabled.
+// Returns the gemini-3.8-flash model with Google Search grounding enabled.
 export function getGeminiModel(systemInstruction?: string) {
   return getClient().getGenerativeModel({
     model: MODEL_ID,
