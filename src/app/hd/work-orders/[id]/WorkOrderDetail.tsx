@@ -201,7 +201,6 @@ export default function WorkOrderDetail({ workOrder: wo, photos: initialPhotos, 
                       ref={el => { fileRefs.current[cat.id] = el }}
                       type="file"
                       accept="image/*"
-                      capture="environment"
                       className="hidden"
                       onChange={e => handleFileChange(e, cat.id)}
                     />

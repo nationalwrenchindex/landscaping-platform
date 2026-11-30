@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import Anthropic from '@anthropic-ai/sdk'
+import { AI_UNAVAILABLE_MESSAGE } from '@/lib/ai-errors'
 
 const NWI_FIELDS = [
   'customer_first_name',
@@ -39,13 +40,17 @@ export async function POST(req: Request) {
     .map((row, i) => `Row ${i + 1}: ${JSON.stringify(row)}`)
     .join('\n')
 
-  const message = await client.messages.create({
-    model: 'claude-haiku-4-5-20251001',
-    max_tokens: 512,
-    messages: [
-      {
-        role: 'user',
-        content: `You help import data into National Pro Index, a platform for mobile mechanics and auto technicians.
+  // An uncaught provider error would surface to the user as a raw parse error;
+  // log it here and return the plain unavailable sentence instead.
+  let message: Anthropic.Message
+  try {
+    message = await client.messages.create({
+      model: 'claude-haiku-4-5-20251001',
+      max_tokens: 512,
+      messages: [
+        {
+          role: 'user',
+          content: `You help import data into National Pro Index, a platform for mobile mechanics and auto technicians.
 
 The user uploaded a CSV with these column headers:
 ${headers.map(h => `"${h}"`).join(', ')}
@@ -65,9 +70,13 @@ Rules:
 
 Return ONLY a valid JSON object. Keys are the exact original column headers, values are NPI field names.
 Example: {"Customer": "customer_full_name", "Phone": "customer_phone", "Invoice Date": "job_date"}`,
-      },
-    ],
-  })
+        },
+      ],
+    })
+  } catch (err) {
+    console.error('[import/analyze] AI call failed:', err)
+    return NextResponse.json({ error: AI_UNAVAILABLE_MESSAGE }, { status: 502 })
+  }
 
   const text = message.content[0].type === 'text' ? message.content[0].text : ''
   const match = text.match(/\{[\s\S]*\}/)

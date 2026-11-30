@@ -1,4 +1,5 @@
 import { GoogleGenerativeAI } from '@google/generative-ai'
+import { UserFacingAiError } from '@/lib/ai-errors'
 
 // Field Assist AI helper — Gemini 3.8 Flash for plant / lawn / pest image
 // analysis and text-based quick estimates for mobile landscapers.
@@ -24,7 +25,7 @@ async function withTimeout<T>(p: Promise<T>): Promise<T> {
   return Promise.race([
     p,
     new Promise<T>((_, reject) =>
-      setTimeout(() => reject(new Error('Field Assist timed out — please try again.')), TIMEOUT_MS),
+      setTimeout(() => reject(new UserFacingAiError('Field Assist timed out — please try again.')), TIMEOUT_MS),
     ),
   ])
 }
@@ -43,7 +44,7 @@ export async function analyzeImage(
   ]
   const res = await withTimeout(model.generateContent(parts))
   const text = res.response.text()
-  if (!text?.trim()) throw new Error('The AI could not read this image. Try a clearer, closer photo.')
+  if (!text?.trim()) throw new UserFacingAiError('The AI could not read this image. Try a clearer, closer photo.')
   return text
 }
 
@@ -52,6 +53,6 @@ export async function analyzeText(systemInstruction: string, userText: string): 
   const model = getModel(systemInstruction)
   const res = await withTimeout(model.generateContent(userText))
   const text = res.response.text()
-  if (!text?.trim()) throw new Error('The AI returned no result — please try again.')
+  if (!text?.trim()) throw new UserFacingAiError('The AI returned no result — please try again.')
   return text
 }

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { hasQuickWrenchAccess } from '@/lib/subscription'
+import { AI_UNAVAILABLE_MESSAGE } from '@/lib/ai-errors'
 
 const SYSTEM_PROMPT = `You are an automotive fluids specialist. Respond ONLY with raw JSON — no markdown, no backticks, no preamble. First character must be {, last must be }.
 
@@ -51,14 +52,16 @@ export async function POST(req: NextRequest) {
 
     if (!claudeRes.ok) {
       const errBody = await claudeRes.text()
-      return NextResponse.json({ error: `AI service error: ${errBody}` }, { status: 502 })
+      console.error('[fluid-specs] AI provider HTTP', claudeRes.status, errBody)
+      return NextResponse.json({ error: AI_UNAVAILABLE_MESSAGE }, { status: 502 })
     }
 
     const claudeData = await claudeRes.json()
     raw = claudeData.content?.[0]?.text ?? ''
     if (!raw) return NextResponse.json({ error: 'Empty AI response.' }, { status: 502 })
   } catch (err) {
-    return NextResponse.json({ error: `AI unreachable: ${err instanceof Error ? err.message : String(err)}` }, { status: 502 })
+    console.error('[fluid-specs] AI provider unreachable:', err)
+    return NextResponse.json({ error: AI_UNAVAILABLE_MESSAGE }, { status: 502 })
   }
 
   try {

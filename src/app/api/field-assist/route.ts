@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { analyzeImage, analyzeText } from '@/lib/field-assist/gemini'
+import { AI_UNAVAILABLE_MESSAGE, UserFacingAiError } from '@/lib/ai-errors'
 
 export const maxDuration = 60
 
@@ -60,7 +61,9 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ result })
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Field Assist failed. Please try again.'
+    // Full provider error stays server-side; the user only sees our own text.
+    console.error('[field-assist] AI call failed:', err)
+    const message = err instanceof UserFacingAiError ? err.message : AI_UNAVAILABLE_MESSAGE
     return NextResponse.json({ error: message }, { status: 500 })
   }
 }

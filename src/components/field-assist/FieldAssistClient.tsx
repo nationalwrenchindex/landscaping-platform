@@ -177,7 +177,7 @@ export default function FieldAssistClient({ laborRate }: { laborRate: number }) 
       <div className="nwi-card">
         {isImageTool ? (
           <>
-            <input ref={fileRef} type="file" accept="image/*" capture="environment" onChange={onFile} className="hidden" />
+            <input ref={fileRef} type="file" accept="image/*" onChange={onFile} className="hidden" />
             {!preview ? (
               <button
                 onClick={() => fileRef.current?.click()}

@@ -87,7 +87,7 @@ function Section({ jobId, type, photos, onChange }: {
           </button>
         )}
       </div>
-      <input ref={fileRef} type="file" accept="image/*" capture="environment" onChange={onFile} className="hidden" />
+      <input ref={fileRef} type="file" accept="image/*" onChange={onFile} className="hidden" />
       {mine.length === 0 ? (
         <p className="text-white/20 text-xs italic">No {type} photos yet.</p>
       ) : (

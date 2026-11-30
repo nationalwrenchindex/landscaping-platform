@@ -1,11 +1,31 @@
 import { Resend } from 'resend'
 
-const FROM = 'National Pro Index Alerts <onboarding@resend.dev>'
+// Internal NPI alerts (new subscriber, founder alerts, new diagnostic cached).
+// Both addresses come from the environment:
+//   ALERT_FROM_EMAIL  sender, e.g. "National Pro Index Alerts <alerts@your-domain>"
+//                     (the domain must be verified in Resend). Falls back to
+//                     Resend's shared test sender, which only delivers to the
+//                     Resend account owner's own address.
+//   ALERT_TO_EMAILS   recipients, comma separated. No fallback: if it is unset,
+//                     alerts are skipped and logged rather than sent to a
+//                     guessed inbox.
+const FROM = process.env.ALERT_FROM_EMAIL?.trim() || 'National Pro Index Alerts <onboarding@resend.dev>'
+
+function alertRecipients(): string[] {
+  return (process.env.ALERT_TO_EMAILS ?? '')
+    .split(',')
+    .map(s => s.trim())
+    .filter(Boolean)
+}
 
 async function getResend(): Promise<Resend | null> {
   const apiKey = process.env.RESEND_API_KEY
   if (!apiKey) {
     console.warn('[email-alerts] RESEND_API_KEY not set — skipping alert')
+    return null
+  }
+  if (alertRecipients().length === 0) {
+    console.warn('[email-alerts] ALERT_TO_EMAILS not set — skipping alert')
     return null
   }
   return new Resend(apiKey)
@@ -15,7 +35,7 @@ export async function sendFounderAlert({ subject, html }: { subject: string; htm
   const resend = await getResend()
   if (!resend) return
   try {
-    await resend.emails.send({ from: FROM, to: 'nwisuite@nationalwrenchindex.com', subject, html })
+    await resend.emails.send({ from: FROM, to: alertRecipients(), subject, html })
   } catch (err) {
     console.error('[email-alerts] sendFounderAlert failed:', err)
   }
@@ -46,7 +66,7 @@ export async function sendNewCacheAlert({
   try {
     await resend.emails.send({
       from:    FROM,
-      to:      ['brock@nationalwrenchindex.com', 'nationalwrenchindex@gmail.com'],
+      to:      alertRecipients(),
       subject: `[NWI Cache] New diagnostic cached — ${manufacturer} ${alarmCode}`,
       html: `
         <div style="font-family:sans-serif;max-width:520px;line-height:1.6;color:#1a1a1a;">
@@ -92,7 +112,7 @@ export async function sendNewSubscriberAlert({
   try {
     await resend.emails.send({
       from:    FROM,
-      to:      'nationalwrenchindex@gmail.com',
+      to:      alertRecipients(),
       subject: `New Subscriber — ${tier} — ${email}`,
       html: `
         <div style="font-family:sans-serif;max-width:480px;margin:0 auto;background:#1a1a1a;color:#fff;padding:32px;border-radius:12px;">
