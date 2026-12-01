@@ -1,7 +1,9 @@
 import { Resend } from 'resend'
 import type { InvoiceLineItem } from '@/types/lawn'
 
-const FROM = 'National Pro Index Invoices <onboarding@resend.dev>'
+// Customer-facing sender. onboarding@resend.dev only delivers to the Resend
+// account owner; set CUSTOMER_EMAIL_FROM once the sending domain is verified.
+const FROM = process.env.CUSTOMER_EMAIL_FROM?.trim() || 'National Pro Index Invoices <onboarding@resend.dev>'
 
 export const fmtCurrency = (n: number | null | undefined): string =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(n) || 0)

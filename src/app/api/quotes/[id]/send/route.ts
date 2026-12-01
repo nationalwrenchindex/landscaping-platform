@@ -55,7 +55,7 @@ async function sendEmail(
   const port = Number(process.env.SMTP_PORT ?? 587)
   const user = process.env.SMTP_USER
   const pass = process.env.SMTP_PASS
-  const from = process.env.SMTP_FROM ?? user ?? 'notifications@nationalwrenchindex.com'
+  const from = process.env.SMTP_FROM ?? user ?? 'invoices@nationalproindex.com'
   if (!host || !user || !pass) return { success: false, error: 'SMTP not configured' }
 
   try {
