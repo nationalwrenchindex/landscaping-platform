@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { BILLING_ENABLED } from '@/lib/features'
 import { createClient } from '@/lib/supabase/server'
 import AppNav from '@/components/layout/AppNav'
 import ModuleSelectClient from '@/components/billing/ModuleSelectClient'
@@ -10,6 +11,9 @@ export default async function BillingSelectPage({
 }: {
   searchParams?: Promise<{ plan?: string; promo?: string }>
 }) {
+  // BILLING_ENABLED = false: no billing UI. Send anyone who lands here home.
+  if (!BILLING_ENABLED) redirect('/dashboard')
+
   const sp    = searchParams ? await searchParams : {}
   const plan  = sp?.plan
   const promo = sp?.promo ?? null

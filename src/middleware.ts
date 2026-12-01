@@ -1,6 +1,6 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
-import { HD_SUBDOMAIN_ENABLED } from '@/lib/features'
+import { BILLING_ENABLED, HD_SUBDOMAIN_ENABLED } from '@/lib/features'
 
 export async function middleware(request: NextRequest) {
   const hostname = request.headers.get('host') ?? ''
@@ -72,6 +72,21 @@ export async function middleware(request: NextRequest) {
 
   const isProtected = isHDProtected || isLegacyProtected
   const isAuthRoute  = isHDAuthRoute || isLegacyAuthRoute
+
+  // BILLING_ENABLED = false: the HD plan / checkout pages are billing UI.
+  // (HD access stays gated, so HD pages bounce non-subscribers to /hd/upgrade;
+  // from there they land on the normal dashboard.)
+  if (
+    !BILLING_ENABLED &&
+    (effectivePath.startsWith('/hd/upgrade') ||
+     effectivePath.startsWith('/hd/subscribe') ||
+     effectivePath.startsWith('/hd/signup'))
+  ) {
+    const homeUrl = request.nextUrl.clone()
+    homeUrl.pathname = user ? '/dashboard' : '/signup'
+    homeUrl.search   = ''
+    return NextResponse.redirect(homeUrl)
+  }
 
   if (!user && isProtected) {
     const loginUrl = request.nextUrl.clone()

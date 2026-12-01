@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { hasForemanAccess } from '@/lib/subscription'
+import { BILLING_ENABLED } from '@/lib/features'
 import { provisionForemanNumber } from '@/lib/foreman/provision'
 
 export async function POST() {
@@ -11,6 +12,20 @@ export async function POST() {
   const hasAccess = await hasForemanAccess(user.id)
   if (!hasAccess) {
     return NextResponse.json({ error: 'Foreman access required.' }, { status: 403 })
+  }
+
+  // While billing is off, hasForemanAccess() is true for every account. This
+  // route BUYS a real Twilio number, so it additionally requires the Foreman
+  // add-on to have been switched on for the account.
+  if (!BILLING_ENABLED) {
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('foreman_addon_active')
+      .eq('id', user.id)
+      .single()
+    if (!profile?.foreman_addon_active) {
+      return NextResponse.json({ error: 'Foreman access required.' }, { status: 403 })
+    }
   }
 
   const result = await provisionForemanNumber(user.id)

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { BILLING_ENABLED } from '@/lib/features'
 
 interface TorqueWrenchSettings {
   is_enabled?:               boolean
@@ -99,6 +100,7 @@ export default function TorqueWrenchSettingsClient({
             ))}
           </div>
 
+          {BILLING_ENABLED && (
           <div className="flex items-center justify-between gap-4 pt-4 border-t border-dark-border">
             <div>
               <p className="font-condensed font-bold text-lg text-white/80">
@@ -113,6 +115,7 @@ export default function TorqueWrenchSettingsClient({
               Upgrade Plan
             </Link>
           </div>
+          )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

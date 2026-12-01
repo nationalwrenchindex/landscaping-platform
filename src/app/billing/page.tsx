@@ -1,5 +1,6 @@
 import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
+import { BILLING_ENABLED } from '@/lib/features'
 import { createClient } from '@/lib/supabase/server'
 import AppNav from '@/components/layout/AppNav'
 import BillingClient from '@/components/billing/BillingClient'
@@ -9,6 +10,9 @@ import { PLANS } from '@/lib/stripe-plans'
 export const metadata = { title: 'Billing\u2122' }
 
 export default async function BillingPage() {
+  // BILLING_ENABLED = false: no billing UI. Send anyone who lands here home.
+  if (!BILLING_ENABLED) redirect('/dashboard')
+
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')

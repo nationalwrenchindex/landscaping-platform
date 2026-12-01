@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { BILLING_ENABLED } from '@/lib/features'
 
 interface BusinessHoursDay {
   open:   string
@@ -339,6 +340,19 @@ export default function ForemanSettingsClient({
             ))}
           </div>
 
+          {/* BILLING_ENABLED = false: no price, no checkout. The waitlist is not
+              billing, so it stays. */}
+          {!BILLING_ENABLED ? (
+            <div className="flex items-center justify-between gap-4 pt-4 border-t border-dark-border">
+              <p className="text-white/50 text-sm">Foreman isn't available to add yet.</p>
+              <button
+                onClick={() => setShowWaitlist(true)}
+                className="px-6 py-3 border border-orange/50 hover:border-orange text-orange font-condensed font-bold text-sm rounded-xl transition-colors active:scale-95 min-h-[48px] whitespace-nowrap"
+              >
+                Join Foreman Waitlist
+              </button>
+            </div>
+          ) : (
           <div className="flex items-center justify-between gap-4 pt-4 border-t border-dark-border">
             <div>
               <p className="font-condensed font-bold text-3xl text-orange">$59<span className="text-white/40 text-base font-normal">/month</span></p>
@@ -361,6 +375,7 @@ export default function ForemanSettingsClient({
               </button>
             )}
           </div>
+          )}
 
           {checkoutError && (
             <p className="text-danger text-xs mt-3">{checkoutError}</p>

@@ -1,9 +1,14 @@
 import { NextResponse, type NextRequest } from 'next/server'
+import { billingDisabledResponse } from '@/lib/billing'
 import { createClient } from '@/lib/supabase/server'
 import { stripe } from '@/lib/stripe'
 import { getSubscription } from '@/lib/subscription'
 
 export async function POST(_req: NextRequest) {
+  // BILLING_ENABLED = false: 503 before any auth, DB or Stripe work.
+  const billingOff = billingDisabledResponse()
+  if (billingOff) return billingOff
+
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })

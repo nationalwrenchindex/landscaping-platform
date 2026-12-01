@@ -4,6 +4,7 @@ import { useRef, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useRouter } from 'next/navigation'
+import { BILLING_ENABLED } from '@/lib/features'
 
 interface NavItem {
   href:   string
@@ -162,11 +163,16 @@ export default function AppNav({
   // Business-type filters (always hide, regardless of tier)
   const visibleNavItems = navItems.filter(item => {
     if (item.href === '/field-assist' && businessType === 'detailer') return false
+    // BILLING_ENABLED = false: no Billing entry in the nav.
+    if (item.href === '/billing' && !BILLING_ENABLED) return false
     return true
   })
 
   // Determines whether a nav item should render as locked (padlock, no navigation)
   function isLocked(href: string): boolean {
+    // BILLING_ENABLED = false: nothing renders as a padlock/upgrade link. Access
+    // itself is decided by the pages (every NPI module is open while billing is off).
+    if (!BILLING_ENABLED) return false
     if (href === '/foreman')      return !foremanActive
     if (href === '/torquewrench') return !torquewrenchActive
     // Module-based locking only applies when caller explicitly passes the modules list

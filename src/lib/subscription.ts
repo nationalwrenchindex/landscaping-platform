@@ -1,4 +1,5 @@
 import { isFounder } from '@/lib/founder'
+import { BILLING_ENABLED } from '@/lib/features'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 
@@ -40,6 +41,10 @@ function hasModuleVariant(modules: string[], module: string): boolean {
 //   3. tier in PAID_TIERS
 //   4. modules array includes bare OR hd_ variant of the module slug
 export async function canAccessModule(userId: string, module: string): Promise<boolean> {
+  // BILLING_ENABLED = false: nobody can pay, so every account gets every NPI
+  // module. Decided by the flag alone (no rows written), so turning billing
+  // back on restores normal gating. HD gates (lib/hd) are separate and stay on.
+  if (!BILLING_ENABLED) return true
   if (isFounder(userId)) return true
   const supabase = await createClient()
   const { data: sub } = await supabase
@@ -90,6 +95,8 @@ export async function upsertSubscription(
 // Normalizes HD aliases (hd_quickwrench → quickwrench) so AppNav module checks
 // using bare names work for all subscription types.
 export async function getModuleAccess(userId: string): Promise<string[]> {
+  // BILLING_ENABLED = false: full NPI module set (same list comps get).
+  if (!BILLING_ENABLED) return [...COMPED_MODULES]
   const supabase = await createClient()
   const [{ data: subData }, { data: profileData }] = await Promise.all([
     supabase.from('subscriptions').select('*').eq('user_id', userId).single(),

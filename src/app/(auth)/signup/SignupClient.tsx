@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { PLANS, SELECTABLE_MODULES, MODULE_LABELS, MODULE_DESCRIPTIONS } from '@/lib/stripe-plans'
 import type { PlanTier, SelectableModule } from '@/lib/stripe-plans'
-import { QUICKWRENCH_ENABLED } from '@/lib/features'
+import { BILLING_ENABLED, QUICKWRENCH_ENABLED } from '@/lib/features'
 
 type SignupPlan = PlanTier | 'foreman'
 type ProfessionType = 'mobile_mechanic' | 'other'
@@ -101,22 +101,29 @@ export default function SignupClient({ foremanAvailable }: Props) {
     const err = validateStep1()
     if (err) { setError(err); return }
     setError(null)
+    // BILLING_ENABLED = false: there is no plan to choose, so "Your Info" is the
+    // whole form and submitting it creates the account.
+    if (!BILLING_ENABLED) { void createAccount(); return }
     setStep(2)
   }
 
   async function handleSignup(e: React.FormEvent) {
     e.preventDefault()
+    await createAccount()
+  }
+
+  async function createAccount() {
     setLoading(true)
     setError(null)
 
     console.log('[handleSignup] plan:', plan, '| selectedModules:', selectedModules)
 
-    if (plan === 'starter' && selectedModules.length === 0) {
+    if (BILLING_ENABLED && plan === 'starter' && selectedModules.length === 0) {
       setModuleWarningShown(true)
       setLoading(false)
       return
     }
-    if (plan === 'pro' && selectedModules.length < 2) {
+    if (BILLING_ENABLED && plan === 'pro' && selectedModules.length < 2) {
       setModuleWarningShown(true)
       setLoading(false)
       return
@@ -131,7 +138,7 @@ export default function SignupClient({ foremanAvailable }: Props) {
         data: {
           full_name:       fullName,
           profession_type: profession,
-          plan:            plan === 'foreman' ? null : plan,
+          plan:            !BILLING_ENABLED || plan === 'foreman' ? null : plan,
         },
       },
     })
@@ -144,6 +151,10 @@ export default function SignupClient({ foremanAvailable }: Props) {
 
     const { data: { user } } = await supabase.auth.getUser()
     if (user) {
+      if (!BILLING_ENABLED) {
+        router.push('/onboarding')
+        return
+      }
       try {
         if (plan === 'foreman') {
           const res  = await fetch('/api/stripe/foreman/checkout', { method: 'POST' })
@@ -190,8 +201,12 @@ export default function SignupClient({ foremanAvailable }: Props) {
         <h1 className="font-condensed font-bold text-3xl text-white mb-3">CHECK YOUR EMAIL</h1>
         <p className="text-white/60 text-sm leading-relaxed mb-6">
           We sent a confirmation link to <span className="text-white font-medium">{email}</span>.
-          Click the link to activate your account, then visit{' '}
-          <span className="text-orange">Billing</span> to start your free trial.
+          Click the link to activate your account
+          {BILLING_ENABLED ? (
+            <>, then visit{' '}<span className="text-orange">Billing</span> to start your free trial.</>
+          ) : (
+            <>, then sign in.</>
+          )}
         </p>
         <Link href="/login" className="btn-ghost block">
           Back to sign in
@@ -214,7 +229,8 @@ export default function SignupClient({ foremanAvailable }: Props) {
         </p>
       </div>
 
-      {/* Step indicator */}
+      {/* Step indicator (only when there is a plan step) */}
+      {BILLING_ENABLED && (
       <div className="flex items-center gap-2 mb-7">
         {[1, 2].map((s) => (
           <div key={s} className="flex items-center gap-2">
@@ -236,6 +252,7 @@ export default function SignupClient({ foremanAvailable }: Props) {
           </div>
         ))}
       </div>
+      )}
 
       {error && <div className="alert-error mb-5">{error}</div>}
 
@@ -327,8 +344,8 @@ export default function SignupClient({ foremanAvailable }: Props) {
             </div>
           </div>
 
-          <button type="submit" className="btn-primary mt-2">
-            NEXT — CHOOSE PLAN
+          <button type="submit" disabled={loading} className="btn-primary mt-2">
+            {BILLING_ENABLED ? 'NEXT — CHOOSE PLAN' : loading ? 'Creating account…' : 'CREATE ACCOUNT'}
           </button>
 
           <p className="text-center text-white/40 text-xs pt-1">
@@ -339,7 +356,7 @@ export default function SignupClient({ foremanAvailable }: Props) {
       )}
 
       {/* ── Step 2: Plan selection ── */}
-      {step === 2 && (
+      {BILLING_ENABLED && step === 2 && (
         <form onSubmit={handleSignup}>
           {(() => {
             const planData = plan === 'foreman' ? null : PLANS.find(p => p.tier === plan)

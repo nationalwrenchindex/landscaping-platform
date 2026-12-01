@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server'
+import { BILLING_ENABLED } from '@/lib/features'
 import type Stripe from 'stripe'
 import { stripe, TIER_MODULES, getTierFromPriceId, type PlanTier } from '@/lib/stripe'
 import { upsertSubscription, getUserIdByStripeSubscription, getUserIdByForemanSubscription } from '@/lib/subscription'
@@ -24,6 +25,13 @@ async function isComped(userId: string): Promise<boolean> {
 
 // Raw body required for Stripe signature verification — do NOT parse JSON
 export async function POST(request: NextRequest) {
+  // BILLING_ENABLED = false: acknowledge so Stripe does not retry, but do not
+  // verify, call Stripe or write anything. The keys in this project belong to
+  // another business; no event from them may change NPI subscriptions.
+  if (!BILLING_ENABLED) {
+    return NextResponse.json({ received: true, ignored: 'billing disabled' })
+  }
+
   const body = await request.text()
   const sig  = request.headers.get('stripe-signature')
 

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { BILLING_ENABLED } from '@/lib/features'
 
 const HD_ORANGE = '#E85D24'
 
@@ -32,6 +33,8 @@ export default function HDTrialBanner({
   }
 
   if (!mounted) return null
+  // BILLING_ENABLED = false: no trial / price / manage-billing banner.
+  if (!BILLING_ENABLED) return null
 
   return (
     <div

@@ -3,6 +3,7 @@
 
 import Stripe from 'stripe'
 import { PLANS, type PlanTier } from '@/lib/stripe-plans'
+import { BILLING_ENABLED } from '@/lib/features'
 
 export { PLANS, TIER_MODULES, MODULE_LABELS } from '@/lib/stripe-plans'
 export type { PlanTier } from '@/lib/stripe-plans'
@@ -17,6 +18,10 @@ const globalForStripe = globalThis as unknown as { stripe?: Stripe }
  * when a Stripe call is actually made, with a clear message.
  */
 export function getStripe(): Stripe {
+  // Backstop for BILLING_ENABLED: the keys in this project belong to another
+  // business, so never build a client while billing is off. Routes return 503
+  // before reaching here (lib/billing.ts); this catches anything that doesn't.
+  if (!BILLING_ENABLED) throw new Error('Billing is disabled (BILLING_ENABLED = false)')
   if (globalForStripe.stripe) return globalForStripe.stripe
   const key = process.env.STRIPE_SECRET_KEY
   if (!key) throw new Error('STRIPE_SECRET_KEY is not set')

@@ -2,6 +2,7 @@
 
 import { useState, useRef, useCallback } from 'react'
 import Link from 'next/link'
+import { BILLING_ENABLED } from '@/lib/features'
 import ShareBookingModal from '@/components/ShareBookingModal'
 import DetailerPricingEditor, { type PricingRow } from '@/components/detailer/DetailerPricingEditor'
 import type { AdjustmentPreset } from '@/types/financials'
@@ -787,14 +788,18 @@ export default function SettingsClient({
             <div className="rounded-xl border border-[#333] bg-[#222]/50 p-5 flex items-center gap-4 opacity-60">
               <div className="flex-1">
                 <p className="text-white/50 text-sm font-medium">Offer 25-Point Inspection on Booking Page</p>
-                <p className="text-white/30 text-xs mt-1">Available on QuickWrench ($69/mo) and Elite ($99/mo) plans.</p>
+                {BILLING_ENABLED && (
+                  <p className="text-white/30 text-xs mt-1">Available on QuickWrench ($69/mo) and Elite ($99/mo) plans.</p>
+                )}
               </div>
-              <a
-                href="/billing"
-                className="flex-shrink-0 px-4 py-2 bg-[#16a34a] hover:bg-[#15803d] text-white font-condensed font-bold text-xs rounded-lg transition-colors"
-              >
-                Upgrade
-              </a>
+              {BILLING_ENABLED && (
+                <a
+                  href="/billing"
+                  className="flex-shrink-0 px-4 py-2 bg-[#16a34a] hover:bg-[#15803d] text-white font-condensed font-bold text-xs rounded-lg transition-colors"
+                >
+                  Upgrade
+                </a>
+              )}
             </div>
           </section>
         )

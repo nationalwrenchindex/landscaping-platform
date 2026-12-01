@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { BILLING_ENABLED } from '@/lib/features'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import AppNav from '@/components/layout/AppNav'
@@ -20,6 +21,9 @@ export default async function UpgradePage({
 }: {
   searchParams: Promise<{ from?: string }>
 }) {
+  // BILLING_ENABLED = false: no billing UI. Send anyone who lands here home.
+  if (!BILLING_ENABLED) redirect('/dashboard')
+
   const sp = await searchParams
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()

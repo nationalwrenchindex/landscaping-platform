@@ -38,3 +38,23 @@ export const DASHBOARD_VEHICLE_ALERTS_ENABLED = false
  * (/financials?tab=quotes, asks for a VIN). false = button hidden.
  */
 export const FIELD_ASSIST_ADD_TO_QUOTE = false
+
+/**
+ * Billing (Stripe). Deferred until the NPI LLC exists: the Stripe keys in this
+ * project were copied from National Wrench Index, so any completed checkout or
+ * charge would pay into the WRONG account.
+ * false =
+ *  - no billing / upgrade / subscribe UI: no Billing nav item, no padlock
+ *    upgrade links, /billing/* redirects to the dashboard, no plan step on
+ *    signup, no "Upgrade" prompts or purchase cards;
+ *  - every route that would reach Stripe returns 503 "billing is not yet
+ *    available" before any Stripe call (lib/billing.ts), and getStripe() itself
+ *    refuses to build a client as a backstop; the Stripe webhook acknowledges
+ *    with 200 and does nothing;
+ *  - EVERY account has full NPI module access, decided by this flag alone in
+ *    the access checks (lib/subscription.ts). No subscription rows are written,
+ *    so setting this back to true restores normal gating with no cleanup.
+ *    Exceptions: HD access checks stay gated, and Foreman number provisioning
+ *    still requires profiles.foreman_addon_active (it buys a real Twilio number).
+ */
+export const BILLING_ENABLED = false

@@ -4,11 +4,16 @@
 // so module access is available the moment the user lands back in the app.
 
 import { NextResponse, type NextRequest } from 'next/server'
+import { billingDisabledResponse } from '@/lib/billing'
 import { createClient } from '@/lib/supabase/server'
 import { stripe, TIER_MODULES, type PlanTier } from '@/lib/stripe'
 import { upsertSubscription } from '@/lib/subscription'
 
 export async function POST(request: NextRequest) {
+  // BILLING_ENABLED = false: 503 before any auth, DB or Stripe work.
+  const billingOff = billingDisabledResponse()
+  if (billingOff) return billingOff
+
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
